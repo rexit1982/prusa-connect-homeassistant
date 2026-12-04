@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from prusa_connect import Device, DeviceJob, DeviceStates, PrinterQueue, ToolTree, parse_tool_id
+from prusa_connect import Device, DeviceJob, DeviceStates, Dialog, PrinterQueue, ToolTree, parse_tool_id
 from prusa_connect.models import Event
 
 from .conftest import load
@@ -105,6 +105,23 @@ def test_material_color() -> None:
         assert device.tools.tools["0"].material_color is None
     device.apply(COLOR, None)
     assert device.tools.tools["0"].material_color is None
+
+
+def test_dialog() -> None:
+    device = Device.from_dict(load("device_mk4s_mmu.json"))
+    assert device.dialog == Dialog(
+        id=1,
+        code="10101",
+        title="Filament runout",
+        text="Load filament and continue.",
+        buttons=("Continue", "Cancel"),
+    )
+    # The server closes a dialog by taking its id away, or by an id of 0.
+    device.apply("/dialog/id", 0)
+    assert device.dialog is None
+    device.apply("/dialog/id", None)
+    assert device.dialog is None
+    assert Device.from_dict(load("device_coreone.json")).dialog is None
 
 
 def test_apply_and_remove() -> None:
