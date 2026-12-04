@@ -189,6 +189,9 @@
       },
       "speed": {
         "name": "Print speed"
+      },
+      "flow": {
+        "name": "Flow factor"
       }
     },
     "sensor": {
