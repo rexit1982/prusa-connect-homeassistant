@@ -67,6 +67,7 @@ class PrinterSensorDescription(SensorEntityDescription):
 class ToolSensorDescription(SensorEntityDescription):
     value_fn: Callable[[Tool], Any]
     exists_fn: Callable[[Device, Tool], bool] = lambda _d, _t: True
+    attributes_fn: Callable[[Tool], dict[str, Any] | None] = lambda _t: None
 
 
 PRINTER_SENSORS: tuple[PrinterSensorDescription, ...] = (
@@ -141,6 +142,11 @@ def _material(tool: Tool) -> str | None:
     return tool.material or None
 
 
+def _material_attributes(tool: Tool) -> dict[str, Any] | None:
+    # A dashboard can show the spool's color next to its material.
+    return {"color": tool.material_color} if tool.material and tool.material_color else None
+
+
 HEAD_SENSORS: tuple[ToolSensorDescription, ...] = (
     ToolSensorDescription(
         key="nozzle_temperature",
@@ -155,6 +161,7 @@ HEAD_SENSORS: tuple[ToolSensorDescription, ...] = (
         key="material",
         translation_key="material",
         value_fn=_material,
+        attributes_fn=_material_attributes,
         # A head with a feeder prints the material of the loaded slot, which
         # the slot's own sensor reports.
         exists_fn=lambda _d, t: t.feeder is None and t.material is not None,
@@ -208,6 +215,7 @@ SLOT_SENSORS: tuple[ToolSensorDescription, ...] = (
         key="material",
         translation_key="slot_material",
         value_fn=_material,
+        attributes_fn=_material_attributes,
     ),
 )
 
@@ -275,6 +283,11 @@ class ToolSensor(PrusaConnectToolEntity, SensorEntity):
     def native_value(self) -> Any:
         tool = self.tool
         return self.entity_description.value_fn(tool) if tool else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        tool = self.tool
+        return self.entity_description.attributes_fn(tool) if tool else None
 
 
 class PrinterStateSensor(PrusaConnectEntity, SensorEntity):

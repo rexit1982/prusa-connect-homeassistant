@@ -50,6 +50,8 @@ TOOL_TYPE_SLOT = "FFF_FEEDER_SLOT"
 _TOOL_ID = re.compile(r"^(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?$")
 _TOOLS_PREFIX = "/tools/"
 _MATERIAL = "material_package_instance/package/material/abbreviation"
+_MATERIAL_COLOR = "material_package_instance/package/material/primary_color/color_rgba"
+_COLOR = re.compile(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})")
 
 
 def _float(value: Any) -> float | None:
@@ -79,6 +81,12 @@ def _datetime(value: Any) -> datetime | None:
         return datetime.fromisoformat(value)
     except ValueError:
         return None
+
+
+def _color(value: Any) -> str | None:
+    # The server publishes #rrggbb or #rrggbbaa and nothing else; anything
+    # else is no color rather than text a card might put into its CSS.
+    return value if isinstance(value, str) and _COLOR.fullmatch(value) else None
 
 
 def parse_tool_id(tool_id: str) -> tuple[int, int | None] | None:
@@ -200,7 +208,9 @@ class Tool:
 
     ``nozzle_target_temp`` is ``0`` while the heater is off and ``None`` when
     the printer has not said. ``material`` is ``""`` when nothing is loaded and
-    ``None`` when the printer has not said.
+    ``None`` when the printer has not said. ``material_color`` is the loaded
+    material's color, ``#rrggbb`` or ``#rrggbbaa``, and ``None`` when the
+    printer has not said; only the state tree carries it.
     """
 
     id: str
@@ -218,6 +228,7 @@ class Tool:
     nozzle_high_flow: bool | None = None
     nozzle_high_temp: bool | None = None
     material: str | None = None
+    material_color: str | None = None
     consumed_weight: float | None = None
     odometer_e: float | None = None
     odometer_weight: float | None = None
@@ -375,6 +386,7 @@ def _tool_from_members(tool_id: str, m: Mapping[str, Any]) -> Tool:
         nozzle_high_flow=_bool(m.get("features/nozzle_high_flow")),
         nozzle_high_temp=_bool(m.get("features/nozzle_high_temp")),
         material=_str(m.get(_MATERIAL)),
+        material_color=_color(m.get(_MATERIAL_COLOR)),
         consumed_weight=_float(m.get("consumed_weight")),
         odometer_e=_float(m.get("odometer_e")),
         odometer_weight=_float(m.get("odometer_weight")),
