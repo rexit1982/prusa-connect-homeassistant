@@ -444,7 +444,8 @@ class PromptSensor(PrusaConnectEntity, SensorEntity):
 
     The state is the prompt's title, or its text when it has none, and unknown
     while no prompt is up. ``prusa_connect.answer_prompt`` presses one of the
-    buttons the ``buttons`` attribute lists.
+    buttons the ``buttons`` attribute lists, by its name or by the label the
+    ``labels`` attribute gives it.
     """
 
     _attr_translation_key = "prompt"
@@ -474,5 +475,6 @@ class PromptSensor(PrusaConnectEntity, SensorEntity):
             "text": dialog.text,
             "code": dialog.code,
             "buttons": list(dialog.buttons),
+            "labels": list(dialog.labels),
             "dialog_id": dialog.id,
         }
